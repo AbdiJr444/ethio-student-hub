@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Student Hub</string>
+    <string name="app_tagline">Learn • Practice • Grow</string>
+    <string name="app_subtitle">Your complete learning platform for school, college and beyond.</string>
+    <string name="select_language">Select Your Language</string>
+    <string name="get_started">Get Started</string>
+    <string name="login">Login</string>
+    <string name="sign_up">Sign Up</string>
+    <string name="courses">Courses</string>
+    <string name="gpa_calculator">GPA Calculator</string>
+    <string name="ai_tutor">AI Tutor</string>
+    <string name="community_chat">Community &amp; Chat</string>
+    <string name="offline_learning">Offline Learning</string>
+    <string name="premium_plans">Premium Plans</string>
+    <string name="security_privacy">Security &amp; Privacy</string>
+    <string name="admin_dashboard">Admin Dashboard</string>
+</resources>

@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Ethiopian student or admin profile with university, language, and subscription status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "fullName": { "type": "string", "description": "Display name" },
+        "email": { "type": "string", "description": "Google account email" },
+        "role": { "type": "string", "enum": ["STUDENT", "TEACHER", "ADMIN"] },
+        "universityCode": { "type": "string", "description": "Ethiopian university code e.g. AAU, JU" },
+        "academicTrack": { "type": "string", "description": "Current track ID e.g. FRESHMAN" },
+        "premiumActive": { "type": "boolean", "description": "True when Premium subscription is active" },
+        "subscriptionPlan": { "type": "string", "description": "Active subscription label" },
+        "languageCode": { "type": "string", "enum": ["EN", "AM", "OM"] },
+        "twoFactorEnabled": { "type": "boolean" },
+        "profileVisibility": { "type": "string" },
+        "showOnlineStatus": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "fullName", "email", "role", "universityCode", "academicTrack", "premiumActive", "subscriptionPlan", "languageCode", "twoFactorEnabled", "profileVisibility", "showOnlineStatus", "createdAt", "updatedAt"]
+    },
+    "GpaEntry": {
+      "title": "GpaEntry",
+      "description": "Student semester GPA course entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "semesterName": { "type": "string" },
+        "courseName": { "type": "string" },
+        "creditHours": { "type": "integer" },
+        "letterGrade": { "type": "string", "enum": ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D", "F"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "semesterName", "courseName", "creditHours", "letterGrade", "createdAt", "updatedAt"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Immutable quiz, midterm, or final exam attempt record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "courseId": { "type": "integer" },
+        "courseTitle": { "type": "string" },
+        "examType": { "type": "string", "enum": ["QUIZ", "MIDTERM", "FINAL"] },
+        "score": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "courseId", "courseTitle", "examType", "score", "totalQuestions", "createdAt"]
+    },
+    "LessonProgress": {
+      "title": "LessonProgress",
+      "description": "Student completion and offline vault sync status per lesson unit.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "unitId": { "type": "integer" },
+        "courseId": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "savedOffline": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "unitId", "courseId", "completed", "savedOffline", "createdAt", "updatedAt"]
+    },
+    "PaymentTransaction": {
+      "title": "PaymentTransaction",
+      "description": "Verified Telebirr or CBE Birr payment transaction audit record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "provider": { "type": "string", "enum": ["Telebirr", "CBE Birr"] },
+        "planName": { "type": "string" },
+        "amountEtb": { "type": "number" },
+        "amountUsd": { "type": "number" },
+        "phoneNumber": { "type": "string" },
+        "txReference": { "type": "string" },
+        "status": { "type": "string", "enum": ["VERIFIED"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "provider", "planName", "amountEtb", "amountUsd", "phoneNumber", "txReference", "status", "createdAt"]
+    },
+    "University": {
+      "title": "University",
+      "description": "Ethiopian university metadata and configurable GPA grading scale.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "nameEn": { "type": "string" },
+        "nameAm": { "type": "string" },
+        "nameOm": { "type": "string" },
+        "city": { "type": "string" },
+        "studentCountLabel": { "type": "string" },
+        "aMinusPoint": { "type": "number" },
+        "bPlusPoint": { "type": "number" },
+        "cPlusPoint": { "type": "number" },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "nameEn", "city", "aMinusPoint", "bPlusPoint", "cPlusPoint", "published", "updatedAt"]
+    },
+    "AcademicTrack": {
+      "title": "AcademicTrack",
+      "description": "Admin-controlled feature flag for academic levels and exam tracks.",
+      "type": "object",
+      "properties": {
+        "trackId": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "activated": { "type": "boolean" },
+        "courseCountLabel": { "type": "string" },
+        "published": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["trackId", "titleEn", "activated", "courseCountLabel", "published", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Published curriculum course metadata.",
+      "type": "object",
+      "properties": {
+        "courseId": { "type": "integer" },
+        "code": { "type": "string" },
+        "titleEn": { "type": "string" },
+        "trackId": { "type": "string" },
+        "creditHours": { "type": "integer" },
+        "description": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["courseId", "code", "titleEn", "trackId", "creditHours", "description", "published", "createdAt", "updatedAt"]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Community messaging thread (Teachers, Groups, Channels).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["SAVED", "CONTACT", "TEACHER", "GROUP", "CHANNEL"] },
+        "lastMessage": { "type": "string" },
+        "lastMessageTime": { "type": "string" },
+        "publicThread": { "type": "boolean" },
+        "participantUids": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "lastMessage", "lastMessageTime", "publicThread", "participantUids", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a Student Hub community thread.",
+      "type": "object",
+      "properties": {
+        "threadId": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "messageText": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "reported": { "type": "boolean" },
+        "threadPublic": { "type": "boolean" },
+        "participantUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["threadId", "senderUid", "senderName", "messageText", "pinned", "reported", "threadPublic", "participantUids", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated student/admin profile documents."
+    },
+    "/users/{userId}/gpa_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/GpaEntry" },
+      "description": "Student semester GPA calculator entries."
+    },
+    "/users/{userId}/quiz_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Student quiz and exam attempt history."
+    },
+    "/users/{userId}/lesson_progress/{unitId}": {
+      "schema": { "$ref": "#/entities/LessonProgress" },
+      "description": "Lesson completion and offline vault tracking."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/PaymentTransaction" },
+      "description": "Verified Telebirr / CBE Birr transactions."
+    },
+    "/universities/{universityCode}": {
+      "schema": { "$ref": "#/entities/University" },
+      "description": "Ethiopian universities and GPA grading scales."
+    },
+    "/academic_tracks/{trackId}": {
+      "schema": { "$ref": "#/entities/AcademicTrack" },
+      "description": "Dynamic feature activation flags for grade levels and exams."
+    },
+    "/courses/{courseDocId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "Curriculum courses published by admins."
+    },
+    "/chat_threads/{threadId}": {
+      "schema": { "$ref": "#/entities/ChatThread" },
+      "description": "Telegram-style community threads, teacher chats, groups, and channels."
+    },
+    "/chat_threads/{threadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time messages inside community threads."
+    }
+  }
+}

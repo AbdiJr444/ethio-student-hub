@@ -1,0 +1,6 @@
+{
+  "name": "Student Hub",
+  "description": "Complete Ethiopian educational platform with Freshman courses, GPA calculator, AI Study Tutor, quizzes, messaging, and Telebirr/CBE Birr premium access.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

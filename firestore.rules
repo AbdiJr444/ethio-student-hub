@@ -1,0 +1,338 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && request.auth.token.email == 'maherhusen04@gmail.com')
+      );
+    }
+
+    // 3. Validation Helpers
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100 &&
+             data.email is string && data.email.size() <= 150 &&
+             data.role in ['STUDENT', 'TEACHER', 'ADMIN'] &&
+             data.universityCode is string && data.universityCode.size() >= 2 && data.universityCode.size() <= 16 &&
+             data.academicTrack is string && data.academicTrack.size() >= 2 && data.academicTrack.size() <= 32 &&
+             data.premiumActive is bool &&
+             data.subscriptionPlan is string && data.subscriptionPlan.size() >= 1 && data.subscriptionPlan.size() <= 80 &&
+             data.languageCode in ['EN', 'AM', 'OM'] &&
+             data.twoFactorEnabled is bool &&
+             data.profileVisibility is string && data.profileVisibility.size() >= 1 && data.profileVisibility.size() <= 60 &&
+             data.showOnlineStatus is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGpaEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.semesterName is string && data.semesterName.size() >= 1 && data.semesterName.size() <= 80 &&
+             data.courseName is string && data.courseName.size() >= 1 && data.courseName.size() <= 120 &&
+             data.creditHours is int && data.creditHours >= 1 && data.creditHours <= 10 &&
+             data.letterGrade in ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D', 'F'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.courseId is int && data.courseId >= 1 &&
+             data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 120 &&
+             data.examType in ['QUIZ', 'MIDTERM', 'FINAL'] &&
+             data.score is int && data.score >= 0 &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.score <= data.totalQuestions &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidLessonProgress(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.unitId is int && data.unitId >= 1 &&
+             data.courseId is int && data.courseId >= 1 &&
+             data.completed is bool &&
+             data.savedOffline is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.provider in ['Telebirr', 'CBE Birr'] &&
+             data.planName is string && data.planName.size() >= 1 && data.planName.size() <= 80 &&
+             data.amountEtb is number && data.amountEtb > 0 &&
+             data.amountUsd is number && data.amountUsd > 0 &&
+             data.phoneNumber is string && data.phoneNumber.size() >= 4 && data.phoneNumber.size() <= 30 &&
+             data.txReference is string && data.txReference.size() >= 6 && data.txReference.size() <= 64 &&
+             data.status == 'VERIFIED' &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidUniversity(data) {
+      return data.code is string && data.code.size() >= 2 && data.code.size() <= 16 &&
+             data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 120 &&
+             data.city is string && data.city.size() >= 2 && data.city.size() <= 60 &&
+             data.aMinusPoint is number && data.aMinusPoint >= 0 && data.aMinusPoint <= 4.0 &&
+             data.bPlusPoint is number && data.bPlusPoint >= 0 && data.bPlusPoint <= 4.0 &&
+             data.cPlusPoint is number && data.cPlusPoint >= 0 && data.cPlusPoint <= 4.0 &&
+             data.published is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAcademicTrack(data) {
+      return data.trackId is string && data.trackId.size() >= 2 && data.trackId.size() <= 40 &&
+             data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 100 &&
+             data.activated is bool &&
+             data.courseCountLabel is string && data.courseCountLabel.size() >= 1 && data.courseCountLabel.size() <= 80 &&
+             data.published is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCourse(data) {
+      return data.courseId is int && data.courseId >= 1 &&
+             data.code is string && data.code.size() >= 2 && data.code.size() <= 30 &&
+             data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 120 &&
+             data.trackId is string && data.trackId.size() >= 2 && data.trackId.size() <= 40 &&
+             data.creditHours is int && data.creditHours >= 1 && data.creditHours <= 10 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 800 &&
+             data.published is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatThread(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.category in ['SAVED', 'CONTACT', 'TEACHER', 'GROUP', 'CHANNEL'] &&
+             data.lastMessage is string && data.lastMessage.size() <= 1000 &&
+             data.lastMessageTime is string && data.lastMessageTime.size() <= 30 &&
+             data.publicThread is bool &&
+             data.participantUids is list && data.participantUids.size() <= 50 &&
+             (data.participantUids.size() == 0 || data.participantUids[0] is string) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.threadId is string && data.threadId.size() >= 1 && data.threadId.size() <= 64 &&
+             data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
+             data.messageText is string && data.messageText.size() >= 1 && data.messageText.size() <= 2000 &&
+             data.pinned is bool &&
+             data.reported is bool &&
+             data.threadPublic is bool &&
+             data.participantUids is list && data.participantUids.size() <= 50 &&
+             (data.participantUids.size() == 0 || data.participantUids[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 4. Admins Lookup Collection
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list, write: if false;
+    }
+
+    // 5. User Profiles & Owner-Scoped Subcollections
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       (incoming().role == 'STUDENT' || isAdmin()) &&
+                       incoming().keys().hasAll(['userId', 'fullName', 'email', 'role', 'universityCode', 'academicTrack', 'premiumActive', 'subscriptionPlan', 'languageCode', 'twoFactorEnabled', 'profileVisibility', 'showOnlineStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fullName', 'email', 'role', 'universityCode', 'academicTrack', 'premiumActive', 'subscriptionPlan', 'languageCode', 'twoFactorEnabled', 'profileVisibility', 'showOnlineStatus', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().userId == existing().userId &&
+                           incoming().createdAt == existing().createdAt &&
+                           incoming().role == existing().role &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'universityCode', 'academicTrack', 'premiumActive', 'subscriptionPlan', 'languageCode', 'twoFactorEnabled', 'profileVisibility', 'showOnlineStatus', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /gpa_entries/{entryId} {
+        allow get: if isSignedIn() && isValidId(entryId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(entryId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'semesterName', 'courseName', 'creditHours', 'letterGrade', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'semesterName', 'courseName', 'creditHours', 'letterGrade', 'createdAt', 'updatedAt']) &&
+                         isValidGpaEntry(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(entryId) &&
+                         isValidGpaEntry(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['semesterName', 'courseName', 'creditHours', 'letterGrade', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(entryId) && isOwner(userId);
+      }
+
+      match /quiz_attempts/{attemptId} {
+        allow get: if isSignedIn() && isValidId(attemptId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(attemptId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'courseId', 'courseTitle', 'examType', 'score', 'totalQuestions', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'courseId', 'courseTitle', 'examType', 'score', 'totalQuestions', 'createdAt']) &&
+                         isValidQuizAttempt(incoming());
+
+        allow update, delete: if false;
+      }
+
+      match /lesson_progress/{unitId} {
+        allow get: if isSignedIn() && isValidId(unitId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(unitId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'unitId', 'courseId', 'completed', 'savedOffline', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'unitId', 'courseId', 'completed', 'savedOffline', 'createdAt', 'updatedAt']) &&
+                         isValidLessonProgress(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(unitId) &&
+                         isValidLessonProgress(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'savedOffline', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(unitId) && isOwner(userId);
+      }
+
+      match /transactions/{txId} {
+        allow get: if isSignedIn() && isValidId(txId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && (isOwner(userId) || isAdmin());
+
+        allow create: if isSignedIn() &&
+                         isValidId(txId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'provider', 'planName', 'amountEtb', 'amountUsd', 'phoneNumber', 'txReference', 'status', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'provider', 'planName', 'amountEtb', 'amountUsd', 'phoneNumber', 'txReference', 'status', 'createdAt']) &&
+                         isValidTransaction(incoming());
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 6. Shared Curriculum & Catalog (Published records readable; Admin-managed writes)
+    match /universities/{universityCode} {
+      allow get: if isSignedIn() && isValidId(universityCode) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+      allow create, update: if isAdmin() && isValidId(universityCode) && isValidUniversity(incoming());
+      allow delete: if isAdmin() && isValidId(universityCode);
+    }
+
+    match /academic_tracks/{trackId} {
+      allow get: if isSignedIn() && isValidId(trackId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+      allow create, update: if isAdmin() && isValidId(trackId) && isValidAcademicTrack(incoming());
+      allow delete: if isAdmin() && isValidId(trackId);
+    }
+
+    match /courses/{courseDocId} {
+      allow get: if isSignedIn() && isValidId(courseDocId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+      allow create, update: if isAdmin() && isValidId(courseDocId) && isValidCourse(incoming());
+      allow delete: if isAdmin() && isValidId(courseDocId);
+    }
+
+    // 7. Community Messaging Threads & Denormalized Messages
+    match /chat_threads/{threadId} {
+      allow get: if isSignedIn() && isValidId(threadId) && (existing().publicThread == true || request.auth.uid in existing().participantUids || isAdmin());
+      allow list: if isSignedIn() && (existing().publicThread == true || request.auth.uid in existing().participantUids || isAdmin());
+
+      allow create: if isAdmin() && isValidId(threadId) && isValidChatThread(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(threadId) &&
+                       isValidChatThread(incoming()) &&
+                       (
+                         isAdmin() ||
+                         (
+                           (existing().publicThread == true || request.auth.uid in existing().participantUids) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['lastMessage', 'lastMessageTime', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isAdmin() && isValidId(threadId);
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(messageId) && (existing().threadPublic == true || request.auth.uid in existing().participantUids || isAdmin());
+        allow list: if isSignedIn() && (existing().threadPublic == true || request.auth.uid in existing().participantUids || isAdmin());
+
+        allow create: if isSignedIn() &&
+                         isValidId(messageId) &&
+                         incoming().senderUid == request.auth.uid &&
+                         incoming().threadId == threadId &&
+                         incoming().reported == false &&
+                         incoming().keys().hasAll(['threadId', 'senderUid', 'senderName', 'messageText', 'pinned', 'reported', 'threadPublic', 'participantUids', 'createdAt']) &&
+                         incoming().keys().hasOnly(['threadId', 'senderUid', 'senderName', 'messageText', 'pinned', 'reported', 'threadPublic', 'participantUids', 'createdAt']) &&
+                         isValidChatMessage(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(messageId) &&
+                         isValidChatMessage(incoming()) &&
+                         (
+                           isAdmin() ||
+                           (
+                             (existing().threadPublic == true || request.auth.uid in existing().participantUids) &&
+                             incoming().senderUid == existing().senderUid &&
+                             incoming().threadId == existing().threadId &&
+                             incoming().createdAt == existing().createdAt &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'reported'])
+                           )
+                         );
+
+        allow delete: if isSignedIn() && isValidId(messageId) && (isAdmin() || existing().senderUid == request.auth.uid);
+      }
+    }
+  }
+}
